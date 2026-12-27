@@ -1,0 +1,7 @@
+codec_name=h264
+width=1216
+height=590
+r_frame_rate=60/1
+duration=6.000000
+nb_frames=360
+Decoded video OK

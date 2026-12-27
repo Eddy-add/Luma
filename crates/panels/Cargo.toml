@@ -1,0 +1,22 @@
+[package]
+name = "luma-panels"
+description = "Reusable views, input behaviours and native adapters extracted from Smooth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+smooth-core.workspace = true
+smooth-motion.workspace = true
+smooth-compose.workspace = true
+smooth-platform.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+windows-numerics.workspace = true
+
+[features]
+manual-https = ["windows/Win32_Networking_WinHttp"]

@@ -1,0 +1,23 @@
+[package]
+name = "luma"
+description = "Luma • Панель рабочего стола для Windows 11"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+smooth-core.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+smooth-platform.workspace = true
+luma-panels = { path = "../crates/panels" }
+
+[build-dependencies]
+winresource = "0.1.34"
+
+[features]
+default = ["manual-https"]
+manual-https = ["luma-panels/manual-https"]

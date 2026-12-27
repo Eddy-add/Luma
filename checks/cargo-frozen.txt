@@ -1,0 +1,3 @@
+    Checking luma-panels v0.9.0 (./crates/panels)
+    Checking luma v0.9.0 (./runtime)
+    Finished `release` profile [optimized] target(s) in 2.47s
