@@ -61,6 +61,13 @@ pub fn draw(ui: &mut Ui) {
         let mut t = rect(r.x + 10.0, r.y + 5.0, r.w - 14.0, 22.0);
         ui.picture(&IconRef::App(id.clone()), t.cut_left(18.0).center(17.0, 17.0));
         t.cut_left(7.0);
+        if r.w >= 96.0 {
+            let close = t.cut_right(22.0);
+            t.cut_right(2.0);
+            let cs = ui.spot(close, &format!("{} {}", tr("Close"), win.title), 7.0, Act::CloseWindow(*hwnd));
+            cs.tip = Some(tr("Close").to_string());
+            ui.center("\u{00d7}", close, 15.0, 600, if on { c.dim } else { c.faint });
+        }
         if i < 9 {
             ui.center(&(i + 1).to_string(), t.cut_right(18.0), 11.0, 600, c.faint);
         }

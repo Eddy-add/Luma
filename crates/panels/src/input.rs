@@ -579,7 +579,7 @@ impl App {
                     Button::Middle => match spot.act {
                         Act::App(id) if slot == Slot::Bar(Island::Apps) && self.st.cfg.bar.middle_click_closes => self.act(Act::CloseApp(id), at),
                         Act::App(id) => self.act(Act::NewWindow(id), at),
-                        Act::Window(w) => self.act(Act::CloseWindow(w), at),
+                        Act::Window(w) if !(slot == Slot::Sheet && self.panel() == Some(&What::Switcher)) => self.act(Act::CloseWindow(w), at),
                         _ => {}
                     },
                 }
@@ -1206,6 +1206,23 @@ impl App {
             self.close(false);
         }
     }
+    pub fn close_switched(&mut self, h: isize) {
+        if self.panel() != Some(&What::Switcher) && self.switch_all.is_empty() {
+            return;
+        }
+        let was = self.st.switch.iter().position(|x| *x == h);
+        self.st.switch.retain(|x| *x != h);
+        self.switch_all.retain(|x| *x != h);
+        if let Some(i) = was.filter(|i| *i < self.st.selected) {
+            self.st.selected -= 1;
+        }
+        self.st.selected = self.st.selected.min(self.st.switch.len().saturating_sub(1));
+        if self.switch_all.is_empty() {
+            self.end_switch();
+        } else {
+            self.dirty |= topic::VIEW;
+        }
+    }
     fn switch_key(&mut self, k: VIRTUAL_KEY) {
         let filter = !self.st.draft(Field::Filter).is_empty();
         match k {
@@ -1216,10 +1233,8 @@ impl App {
             VK_DELETE => {
                 if let Some(h) = self.st.switch.get(self.st.selected).copied() {
                     wins::close(h);
-                    self.st.switch.retain(|x| *x != h);
-                    self.switch_all.retain(|x| *x != h);
-                    self.st.selected = self.st.selected.min(self.st.switch.len().saturating_sub(1));
-                    self.dirty |= topic::VIEW;
+                    self.close_switched(h);
+                    self.after(Tick::Windows, 200);
                 }
                 return;
             }
@@ -1245,10 +1260,20 @@ impl App {
     fn go_switcher(&mut self, dy: f32) {
         let Some((n, slot)) = self.front() else { return };
         let Some(s) = self.screens[n].surface(slot) else { return };
-        let Some(here) = s.page.out.spots.get(self.st.selected).map(|s| s.r) else { return };
-        let best = s.page.out.spots.iter().enumerate().filter(|(_, s)| (s.r.y - here.y) * dy > 1.0).min_by(|a, b| {
+        let cards: Vec<(usize, Rect)> = s
+            .page
+            .out
+            .spots
+            .iter()
+            .filter_map(|sp| match sp.act {
+                Act::Window(h) => self.st.switch.iter().position(|x| *x == h).map(|i| (i, sp.r)),
+                _ => None,
+            })
+            .collect();
+        let Some(&(_, here)) = cards.iter().find(|(i, _)| *i == self.st.selected) else { return };
+        let best = cards.into_iter().filter(|(_, r)| (r.y - here.y) * dy > 1.0).min_by(|a, b| {
             let d = |r: &Rect| (r.y - here.y).abs() * 10.0 + (r.cx() - here.cx()).abs();
-            d(&a.1.r).total_cmp(&d(&b.1.r))
+            d(&a.1).total_cmp(&d(&b.1))
         });
         if let Some((i, _)) = best {
             self.st.selected = i;

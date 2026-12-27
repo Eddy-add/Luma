@@ -316,6 +316,11 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                     f.sized(&format!("{}%", b.percent), "88%", 12.5, 400, c.dim);
                 }
             });
+            if !st.kbd_lang.is_empty() {
+                chunk(f, tr("Keyboard layout"), st.kbd_lang.clone(), Act::CycleLayout, &mut |f| {
+                    f.sized(&st.kbd_lang, "RU", 12.5, 600, c.text);
+                });
+            }
             let now = smooth_core::i18n::long_date(day) + ", " + &st.clock(minutes(st.now));
             chunk(f, tr("Home"), now, Act::Toggle(What::Home), &mut |f| {
                 if ctx.w >= 680. {
@@ -324,7 +329,14 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                 }
                 f.sized(&st.clock(minutes(st.now)), &st.clock(20 * 60), 14., 600, c.text);
             });
-            f.gap(6.0);
+            f.gap(2.0);
+            f.add(12.0, |ui, r| {
+                let s = ui.spot(rect(r.x, 4.0, r.w, r.h - 8.0), tr("Show desktop"), 6.0, Act::ShowDesktop);
+                s.tip = Some(tr("Show desktop").into());
+                let line = rect(r.cx() - 1.0, 9.0, 2.0, (r.h - 18.0).max(14.0));
+                ui.p.fill(line, 1.0, c.line);
+            });
+            f.gap(4.0);
             return;
         }
         _ => {}
@@ -560,6 +572,29 @@ pub fn shot_place(st: &State) -> Option<Rect> {
     Some(rect(SHOT_GAP, (st.cfg.bar.pill_height() - SHOT_H) / 2.0, w, SHOT_H))
 }
 
+fn fit_text(ui: &Ui, s: &str, max_w: f32, size: f32, weight: u16) -> String {
+    let limit = (max_w - 0.5).max(0.0);
+    if ui.p.measure(s, size, weight) <= limit {
+        return s.to_string();
+    }
+    let chars: Vec<char> = s.chars().collect();
+    let (mut lo, mut hi) = (0usize, chars.len());
+    while lo < hi {
+        let mid = (lo + hi + 1) / 2;
+        let cand = chars[..mid].iter().collect::<String>().trim_end().to_string() + "\u{2026}";
+        if ui.p.measure(&cand, size, weight) <= limit {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    if lo == 0 {
+        "\u{2026}".to_string()
+    } else {
+        chars[..lo].iter().collect::<String>().trim_end().to_string() + "\u{2026}"
+    }
+}
+
 fn pill(f: &mut Flow, st: &State) {
     let c = f.c;
     match st.pill() {
@@ -607,19 +642,15 @@ fn pill(f: &mut Flow, st: &State) {
                 }
             });
             f.gap(10.0);
-            let w = f.sh.measure(&t.title, 13.0, 600, None).0.max(f.sh.measure(&t.artist, 11.5, 400, None).0).ceil() + 2.0;
-            let shown = w.clamp(60.0, 190.0);
-            f.add(shown, |ui, r| {
-                let full = ui.p.measure(&t.title, 13.0, 600);
+            const MEDIA_TEXT_W: f32 = 140.0;
+            f.add(MEDIA_TEXT_W, |ui, r| {
                 let (title, artist) = if t.artist.is_empty() { (r, None) } else { (rect(r.x, r.cy() - 17., r.w, 18.0), Some(rect(r.x, r.cy(), r.w, 16.0))) };
                 let style = Ui::style(13.0, 600, c.text, Align::Left);
-                if full > r.w && st.cfg.look.marquee && st.look.animations {
-                    ui.out.marquee = Some((title, t.title.clone(), style));
-                } else {
-                    ui.p.text(&t.title, title, style);
-                }
+                let shown_title = fit_text(ui, &t.title, r.w, 13.0, 600);
+                ui.p.text(&shown_title, title, style);
                 if let Some(a) = artist {
-                    ui.text(&t.artist, a, 11.5, 400, c.dim);
+                    let shown_artist = fit_text(ui, &t.artist, r.w, 11.5, 400);
+                    ui.text(&shown_artist, a, 11.5, 400, c.dim);
                 }
             });
             f.gap(14.0);

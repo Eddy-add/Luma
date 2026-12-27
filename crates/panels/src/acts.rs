@@ -111,7 +111,26 @@ impl App {
                     jobs::uninstall(&self.link, a);
                 }
             }
-            Act::HideApp(id) => self.set(|c| c.bar.hidden_apps.push(id)),
+            Act::HideApp(id) => self.set(|c| {
+                if !c.bar.hidden_apps.contains(&id) {
+                    c.bar.hidden_apps.push(id);
+                }
+            }),
+            Act::HideStartApp(id) => self.set(|c| {
+                if c.search.hidden_apps.contains(&id) {
+                    c.search.hidden_apps.retain(|x| x != &id);
+                } else {
+                    c.search.hidden_apps.push(id);
+                }
+            }),
+            Act::CycleLayout => {
+                wins::cycle_layout(self.st.active);
+                self.after(Tick::InputLang, 80);
+            }
+            Act::ShowDesktop => {
+                self.close(false);
+                smooth_platform::keys::show_desktop();
+            }
             Act::ChooseIcon(id) => {
                 self.close(false);
                 jobs::choose_icon(&self.link, id);
@@ -144,6 +163,7 @@ impl App {
             }
             Act::CloseWindow(h) => {
                 wins::close(h);
+                self.close_switched(h);
                 self.after(Tick::Windows, 200);
             }
 
